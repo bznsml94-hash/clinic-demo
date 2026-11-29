@@ -1051,9 +1051,10 @@ html[dir="rtl"] .wa-tip { transform:translateX(-8px); font-size:.82rem; }
    ===================================================================== */
 const CLINIC = {
   // WhatsApp number in international format, digits only (country code + number, no "+", no spaces).
-  // >>> REPLACE THIS PLACEHOLDER WITH THE CLINIC'S REAL WHATSAPP NUMBER <<<
-  whatsapp: '966500000000',
-  phoneDisplay: '+966 50 000 0000',
+  whatsapp: '213563267059',
+  phoneDisplay: '+213 563 26 70 59',
+  // Pre-filled message used by EVERY WhatsApp link on the site (both languages).
+  waMessage: 'شكرا علا تواصلك سيرد عليك موضف الاستقبال في اقرب وقت',
   email: 'hello@pearl-dental.clinic',
   // Map — DEMO location (Algiers). Replace lat/lng with the clinic's real coordinates and update `link`
   // (address & hours text live in I18N → location.address / location.hours and footer.address / footer.hours).
@@ -1513,13 +1514,13 @@ fitRem();
 addEventListener('resize', fitRem);
 
 /* ---------- WhatsApp links ---------- */
-function waHref(spec = '') {
-  let msg = t('wa.general');
-  const [kind, i] = String(spec).split(':');
-  if (kind === 'service') msg = t('wa.service').replace('{s}', t(`services.items.${i}.title`));
-  if (kind === 'doctor') msg = t('wa.doctor').replace('{s}', t(`doctors.items.${i}.name`));
-  return `https://wa.me/${CLINIC.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+/* every CTA (hero, doctors, services, results, FAQ, location, footer, menu, floating button) uses the same
+   number + pre-filled message; `spec` (e.g. "doctor:0") is kept on the elements for future per-button messages */
+function waHref() {
+  return `https://wa.me/${CLINIC.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(CLINIC.waMessage)}`;
 }
+/* guarantee every WhatsApp link opens in a new tab safely */
+const waSafe = (el) => { el.target = '_blank'; el.rel = 'noopener noreferrer'; };
 
 /* ---------- Spring (react-spring tension/friction model, 1ms sub-steps) ---------- */
 const active = new Set();
@@ -1852,7 +1853,7 @@ function applyLang(lang) {
       if (a && k) el.setAttribute(a.trim(), t(k.trim()));
     });
   });
-  $$('[data-wa]').forEach((el) => { el.href = waHref(el.dataset.wa); });
+  $$('[data-wa]').forEach((el) => { el.href = waHref(el.dataset.wa); waSafe(el); });
   langHooks.forEach((fn) => fn());
   try { localStorage.setItem('pearl-lang', lang); } catch (e) {}
 }
