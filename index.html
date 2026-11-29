@@ -30,8 +30,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500&family=Onest:wght@400;500&display=swap" />
 <link rel="preconnect" href="https://images.unsplash.com" />
-<!-- HERO IMAGE (replace with your clinic photo) -->
-<link rel="preload" as="image" href="https://images.unsplash.com/photo-1777331903190-341a3dd0441b?auto=format&fit=crop&w=2400&q=80" fetchpriority="high" />
+<!-- HERO IMAGE (keep in sync with the hero <img>) -->
+<link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high" />
+
+<!-- Leaflet (interactive OpenStreetMap map in the location section) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
 <script type="importmap">
 { "imports": { "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm" } }
@@ -379,27 +383,62 @@ html[dir="rtl"] .svc-body p { line-height:1.6; }
 .ac-in svg { width:1.15rem; height:1.15rem; }
 
 /* =========================================================
-   FACILITIES
+   FAQ (accordion)
    ========================================================= */
-.facilities { position:relative; z-index:1; background:var(--background); border-radius:var(--radius-card-lg); margin-top:-2.5rem; padding-top:4rem; padding-bottom:5rem; }
-.fac-grid { display:grid; grid-template-columns:1fr; align-items:end; gap:2.5rem; }
-@media (min-width:768px) { .fac-grid { grid-template-columns:repeat(2, 1fr); } }
-.fac-intro { max-width:24rem; }
-.fac-icon { width:4rem; height:4rem; border-radius:var(--radius-card); object-fit:cover; background:var(--surface); }
-.fac-title { margin-top:1.5rem; }
-.fac-body { font-size:.875rem; line-height:1.25rem; color:var(--ink-soft); max-width:20rem; margin-top:1.5rem; }
-html[dir="rtl"] .fac-body { line-height:1.7; font-size:.95rem; }
-.fac-cards { display:flex; align-items:flex-end; gap:1.25rem; }
-.fac-fig { flex:1; min-width:0; }
-.fac-fig:nth-child(2) { margin-bottom:2rem; }
-.fac-tile { position:relative; aspect-ratio:3 / 4; border-radius:var(--radius-card); overflow:hidden; background:var(--surface); }
-.fac-tile img { width:100%; height:100%; object-fit:cover; }
-.fac-cap { position:absolute; left:.75rem; right:.75rem; bottom:.75rem; border-radius:.75rem; color:#fff; padding:.75rem 1rem; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
-.fac-cap--blue { background:rgba(11,110,151,.55); }
-.fac-cap--navy { background:rgba(15,47,99,.4); }
-.fac-name { font-size:.875rem; line-height:1.25rem; font-weight:500; }
-.fac-desc { font-size:.65rem; line-height:1.35; opacity:.85; margin-top:.15rem; }
-html[dir="rtl"] .fac-desc { font-size:.74rem; line-height:1.55; }
+.faq { position:relative; z-index:1; background:var(--background); border-radius:var(--radius-card-lg); margin-top:-2.5rem; padding-top:5rem; padding-bottom:5rem; }
+@media (min-width:640px) { .faq { padding-top:6rem; padding-bottom:6rem; } }
+.faq-head { text-align:center; display:flex; flex-direction:column; align-items:center; }
+.faq-sub { max-width:36rem; margin-top:1rem; font-size:.95rem; line-height:1.7; color:var(--ink-soft); }
+.faq-list { max-width:52rem; margin:3rem auto 0; display:flex; flex-direction:column; gap:.75rem; }
+.faq-item {
+  background:var(--surface); border:1px solid transparent; border-radius:var(--radius-card);
+  transition:background-color .35s, border-color .35s, box-shadow .35s;
+}
+.faq-item.is-open { background:var(--surface-card, #fff); border-color:var(--hairline); box-shadow:0 18px 40px -28px rgba(15,47,99,.35); }
+.faq-q {
+  width:100%; display:flex; align-items:center; gap:1rem; padding:1.15rem 1.25rem; text-align:start;
+  font:inherit; font-size:1rem; line-height:1.6; font-weight:500; color:var(--ink); background:none; border:0; cursor:pointer;
+  border-radius:var(--radius-card); -webkit-tap-highlight-color:transparent;
+}
+@media (min-width:640px) { .faq-q { padding:1.35rem 1.75rem; font-size:1.05rem; } }
+.faq-q:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.faq-q span { flex:1; }
+.faq-ico {
+  position:relative; width:2.25rem; height:2.25rem; flex:none; border-radius:var(--radius-pill); display:grid; place-items:center;
+  background:var(--background); color:var(--brand); border:1px solid var(--hairline); transition:background-color .35s, color .35s, border-color .35s;
+}
+.faq-ico::before, .faq-ico::after {
+  content:""; position:absolute; width:.8rem; height:1.6px; border-radius:2px; background:currentColor;
+  transition:transform .45s var(--ease-expo), opacity .3s;
+}
+.faq-ico::after { transform:rotate(90deg); }
+.faq-item.is-open .faq-ico { background:var(--brand); border-color:var(--brand); color:#fff; }
+.faq-item.is-open .faq-ico::after { transform:rotate(0deg); opacity:0; }
+@media (hover:hover) { .faq-q:hover .faq-ico { border-color:var(--brand); } }
+/* height animates via grid rows 0fr → 1fr (no JS measuring) */
+.faq-a { display:grid; grid-template-rows:0fr; transition:grid-template-rows .5s var(--ease-expo); }
+.faq-item.is-open .faq-a { grid-template-rows:1fr; }
+.faq-a-in { overflow:hidden; min-height:0; }
+.faq-a-in > div { padding:0 1.25rem 1.35rem; opacity:0; transform:translateY(-4px); transition:opacity .35s, transform .45s var(--ease-expo); }
+@media (min-width:640px) { .faq-a-in > div { padding:0 1.75rem 1.6rem; padding-inline-end:5rem; } }
+.faq-item.is-open .faq-a-in > div { opacity:1; transform:none; transition-delay:.08s; }
+.faq-a p { font-size:.95rem; line-height:1.85; color:var(--ink-soft); }
+.faq-link { display:inline-flex; align-items:center; gap:.4rem; margin-top:.75rem; font-size:.9rem; font-weight:500; color:var(--brand); }
+.faq-link:hover { text-decoration:underline; text-underline-offset:3px; }
+.faq-link svg { width:1rem; height:1rem; }
+.faq-cta {
+  max-width:52rem; margin:2rem auto 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.75rem 1rem;
+  text-align:center; font-size:.95rem; color:var(--ink-soft);
+}
+.faq-cta-btn {
+  display:inline-flex; align-items:center; gap:.45rem; padding:.6rem 1.1rem; border-radius:var(--radius-pill);
+  border:1px solid var(--hairline); font-weight:500; font-size:.9rem; color:var(--brand-deep); transition:border-color .25s, background-color .25s;
+}
+.faq-cta-btn:hover { border-color:var(--wa-deep); background:rgba(37,211,102,.08); }
+.faq-cta-btn svg { width:1.05rem; height:1.05rem; color:var(--wa-deep); }
+@media (prefers-reduced-motion:reduce) {
+  .faq-a, .faq-a-in > div, .faq-ico::before, .faq-ico::after { transition:none; }
+}
 
 /* =========================================================
    BEFORE / AFTER
@@ -463,16 +502,90 @@ html[dir="rtl"] .ba-label { font-size:.78rem; letter-spacing:0; padding:.4rem .8
 .loc-list dt { font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--brand); }
 html[dir="rtl"] .loc-list dt { font-size:.85rem; letter-spacing:0; }
 .loc-list dd { margin-top:.4rem; font-size:1rem; line-height:1.7; }
-.loc-hours li + li { margin-top:.15rem; }
-.loc-btn { margin-top:auto; }
-.loc-map {
-  position:relative; min-height:20rem; aspect-ratio:4 / 3; border-radius:var(--radius-card-lg); overflow:hidden;
-  background:linear-gradient(180deg, #eaf1fb, #dbe7f7); box-shadow:0 18px 40px -26px rgba(15,47,99,.35);
+.loc-sub { margin-top:1rem; font-size:.95rem; line-height:1.7; color:var(--ink-soft); max-width:28rem; }
+.loc-list dt { display:flex; align-items:center; gap:.4rem; }
+.loc-list dt svg { width:1rem; height:1rem; flex:none; }
+.loc-actions { margin-top:auto; width:100%; display:flex; flex-direction:column; gap:.75rem; }
+.loc-wa { align-self:flex-start; }
+.loc-row { display:flex; flex-wrap:wrap; gap:.6rem; }
+.loc-ghost {
+  display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.65rem 1.1rem; min-height:2.75rem;
+  border-radius:var(--radius-pill); border:1px solid var(--hairline); background:var(--background); color:var(--brand-deep);
+  font:inherit; font-size:.9rem; font-weight:500; cursor:pointer; transition:border-color .25s, color .25s, background-color .25s;
+  -webkit-tap-highlight-color:transparent;
 }
-@media (min-width:1024px) { .loc-map { aspect-ratio:auto; min-height:30rem; } }
-.loc-map iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
-.loc-map-empty { position:absolute; inset:0; display:grid; place-items:center; padding:1.5rem; text-align:center; color:var(--brand-deep); font-size:.95rem; line-height:1.7; }
-.loc-map-empty svg { width:2.5rem; height:2.5rem; color:var(--brand); margin:0 auto .75rem; display:block; }
+.loc-ghost:hover { border-color:var(--brand); color:var(--brand); }
+.loc-ghost:active { transform:scale(.97); }
+.loc-ghost:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.loc-ghost svg { width:1.05rem; height:1.05rem; color:var(--brand); flex:none; }
+.loc-ghost.is-done { border-color:var(--wa-deep); color:var(--wa-deep); }
+.loc-ghost.is-done svg { color:var(--wa-deep); }
+@media (max-width:479.98px) { .loc-row .loc-ghost { flex:1 1 100%; } .loc-wa { align-self:stretch; justify-content:center; } }
+/* opening hours: badge + weekly list */
+.loc-open {
+  margin-inline-start:auto; display:inline-flex; align-items:center; gap:.35rem; padding:.25rem .65rem; border-radius:var(--radius-pill);
+  background:var(--hairline); color:var(--ink-soft); font-size:.72rem; font-weight:600; letter-spacing:0; text-transform:none;
+}
+.loc-open::before { content:""; width:.45rem; height:.45rem; border-radius:50%; background:currentColor; }
+.loc-open.is-open { background:#e4f7ec; color:var(--wa-deep); }
+.loc-days { display:flex; flex-direction:column; gap:.1rem; }
+.loc-days li { display:flex; justify-content:space-between; gap:1rem; padding:.3rem .6rem; margin-inline:-.6rem; border-radius:.6rem; font-size:.92rem; line-height:1.5; }
+.loc-days li.is-off span:last-child { color:var(--ink-soft); }
+.loc-days li.is-today { background:var(--background); font-weight:600; color:var(--brand-deep); }
+.loc-days small { font-size:.7rem; font-weight:600; color:var(--brand); margin-inline-start:.3rem; }
+
+/* map card: map stage + attached address bar */
+.loc-map {
+  position:relative; isolation:isolate; z-index:0; /* keeps Leaflet's internal z-indexes (400–1000) under the header/menu */
+  width:100%; min-width:0; display:flex; flex-direction:column; border-radius:var(--radius-card-lg); overflow:hidden;
+  background:var(--background); border:1px solid var(--hairline); box-shadow:0 18px 40px -26px rgba(15,47,99,.35);
+  transition:box-shadow .3s, border-color .3s;
+}
+.loc-map.is-active { border-color:var(--brand-light); box-shadow:0 0 0 3px rgba(87,144,230,.25), 0 18px 40px -26px rgba(15,47,99,.35); }
+/* fixed stage height on small screens (aspect-ratio + min-height forced the card wider than narrow screens) */
+.loc-map-stage { position:relative; height:clamp(19rem, 72vw, 24rem); background:linear-gradient(180deg, #eaf1fb, #dbe7f7); }
+@media (min-width:1024px) { .loc-map-stage { flex:1; height:auto; min-height:26rem; } }
+.loc-map-canvas { position:absolute; inset:0; font:inherit; background:#f2f4f7; }
+/* crisp cartography: OSM tiles shown unfiltered (full-contrast street names, districts & landmarks) */
+.loc-map-canvas .leaflet-control-attribution { font-size:.62rem; background:rgba(255,255,255,.85); border-radius:.4rem 0 0 0; }
+.loc-map-canvas .leaflet-top.leaflet-right { margin:.25rem; }
+.loc-map-canvas .leaflet-bar a { width:2.4rem; height:2.4rem; line-height:2.4rem; font-size:1.25rem; color:var(--brand-deep); }
+.loc-map-canvas .leaflet-bar a:hover { color:var(--brand); background:#f5f8fd; }
+.loc-map-canvas .leaflet-bar { border:0; box-shadow:0 8px 24px -10px rgba(15,47,99,.45); border-radius:.75rem; overflow:hidden; }
+/* floating "Open in Google Maps" pill (top-left, like an embedded Google map) */
+.loc-gmaps {
+  position:absolute; z-index:500; top:.75rem; left:.75rem; display:inline-flex; align-items:center; gap:.45rem;
+  padding:.5rem .85rem; border-radius:.5rem; background:#fff; color:var(--brand); font-size:.85rem; font-weight:600; line-height:1.2;
+  box-shadow:0 1px 4px rgba(15,47,99,.25), 0 4px 14px -6px rgba(15,47,99,.35); transition:background-color .25s, color .25s;
+}
+.loc-gmaps:hover { background:var(--brand); color:#fff; }
+.loc-gmaps:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.loc-gmaps svg { width:.95rem; height:.95rem; flex:none; }
+/* transient interaction hint */
+.loc-hint {
+  position:absolute; z-index:600; left:50%; bottom:1.75rem; translate:-50% .5rem; max-width:calc(100% - 2rem); width:max-content;
+  padding:.5rem .9rem; border-radius:var(--radius-pill); background:rgba(15,47,99,.86); color:#fff; font-size:.8rem; line-height:1.4; text-align:center;
+  opacity:0; pointer-events:none; transition:opacity .25s, translate .35s var(--ease-expo);
+}
+.loc-hint.is-on { opacity:1; translate:-50% 0; }
+/* attached bottom bar: address (reading-start side) + directions (opposite side) */
+.loc-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.85rem 1.1rem; border-top:1px solid var(--hairline); background:var(--background); }
+.loc-bar-addr { display:flex; align-items:flex-start; gap:.5rem; min-width:0; font-size:.88rem; line-height:1.55; color:var(--ink); }
+.loc-bar-addr svg { width:1.1rem; height:1.1rem; flex:none; margin-top:.15rem; color:var(--brand); }
+/* directions: clean blue text link (as on an embedded Google map), with a comfortable tap target */
+.loc-dir {
+  flex:none; display:inline-flex; align-items:center; gap:.35rem; padding:.5rem .7rem; margin-inline-end:-.7rem; min-height:2.75rem; border-radius:.6rem;
+  color:var(--brand); font-size:.92rem; font-weight:700; transition:background-color .25s, color .25s;
+}
+.loc-dir:hover { background:#eef3fc; color:var(--brand-deep); }
+.loc-dir:focus-visible { outline:2px solid var(--brand-light); outline-offset:2px; }
+.loc-dir svg { width:1.1rem; height:1.1rem; }
+.loc-pin { filter:drop-shadow(0 6px 10px rgba(15,47,99,.35)); }
+.loc-pin svg { width:100%; height:100%; display:block; }
+.loc-map-canvas .leaflet-popup-content-wrapper { border-radius:.9rem; box-shadow:0 18px 40px -18px rgba(15,47,99,.45); }
+.loc-map-canvas .leaflet-popup-content { margin:.8rem 1rem; font-family:inherit; font-size:.85rem; line-height:1.6; color:var(--ink); text-align:center; }
+.loc-pop strong { display:block; color:var(--brand-deep); font-size:.95rem; margin-bottom:.15rem; }
+.loc-map-fallback { position:absolute; inset:0; display:grid; place-items:center; padding:1.5rem; text-align:center; color:var(--brand-deep); font-size:.95rem; line-height:1.7; }
 
 /* =========================================================
    STATS
@@ -622,7 +735,11 @@ html[dir="rtl"] .wa-tip { transform:translateX(-8px); font-size:.82rem; }
     <symbol id="i-braces" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h19"/><rect x="4.2" y="8.8" width="4" height="6.4" rx="1.2"/><rect x="10" y="8.8" width="4" height="6.4" rx="1.2"/><rect x="15.8" y="8.8" width="4" height="6.4" rx="1.2"/></g></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></g></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.8 13.5c1 1.8 2.5 2.7 4.2 2.7s3.2-.9 4.2-2.7"/><path d="M9 9.5h.01M15 9.5h.01"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></g></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></g></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M12 2.8l9.2 9.2-9.2 9.2L2.8 12zM9 14v-2.5a1.5 1.5 0 0 1 1.5-1.5H15M13 8l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></g></symbol>
     <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
   </defs>
@@ -727,15 +844,19 @@ html[dir="rtl"] .wa-tip { transform:translateX(-8px); font-size:.82rem; }
     <ul class="svc-grid" id="svcGrid"></ul>
   </section>
 
-  <!-- ================= FACILITIES ================= -->
-  <section class="facilities px" id="facilities" aria-labelledby="facilities-title">
-    <div class="fac-grid">
-      <div class="fac-intro">
-        <img class="fac-icon" id="facIcon" alt="" loading="lazy" data-i18n-attr="alt:facilities.iconAlt" data-iv="scale:.85" data-iv-cfg="240,20" />
-        <h2 class="h-stack fac-title" id="facilities-title" data-split="lines" data-stagger="120" data-i18n="facilities.title"></h2>
-        <p class="fac-body" data-split="fade" data-stagger="28" data-delay="250" data-duration="700" data-ease="quart" data-i18n="facilities.body"></p>
-      </div>
-      <div class="fac-cards" id="facCards"></div>
+  <!-- ================= FAQ ================= -->
+  <section class="faq px" id="faq" aria-labelledby="faq-title">
+    <div class="faq-head">
+      <span class="eyebrow" data-i18n="faq.eyebrow"></span>
+      <h2 class="h-stack" id="faq-title" data-split="lines" data-i18n="faq.title"></h2>
+      <p class="faq-sub" data-i18n="faq.sub"></p>
+    </div>
+    <div class="faq-list" id="faqList"></div>
+    <div class="faq-cta" data-iv="y:20" data-iv-cfg="200,24">
+      <p data-i18n="faq.ctaText"></p>
+      <a class="faq-cta-btn" data-wa="" target="_blank" rel="noopener noreferrer">
+        <svg aria-hidden="true"><use href="#i-wa"/></svg><span data-i18n="faq.ctaBtn"></span>
+      </a>
     </div>
   </section>
 
@@ -782,23 +903,54 @@ html[dir="rtl"] .wa-tip { transform:translateX(-8px); font-size:.82rem; }
       <div class="loc-info" data-iv="y:30" data-iv-cfg="190,26">
         <span class="eyebrow" data-i18n="location.eyebrow"></span>
         <h2 class="h-stack" id="location-title" data-split="lines" data-i18n="location.title"></h2>
+        <p class="loc-sub" data-i18n="location.sub"></p>
         <dl class="loc-list">
           <div>
-            <dt data-i18n="location.addressLabel"></dt>
-            <dd data-i18n="footer.address"></dd>
+            <dt><svg aria-hidden="true"><use href="#i-pin"/></svg><span data-i18n="location.addressLabel"></span></dt>
+            <dd id="locAddress" data-i18n="location.address"></dd>
           </div>
           <div>
-            <dt data-i18n="location.hoursLabel"></dt>
-            <dd><ul class="loc-hours" id="locHours"></ul></dd>
+            <dt>
+              <svg aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="location.hoursLabel"></span>
+              <span class="loc-open" id="locOpen" hidden></span>
+            </dt>
+            <dd><ul class="loc-days" id="locDays"></ul></dd>
           </div>
         </dl>
-        <a class="pill pill--solid loc-btn" id="locMapsBtn" target="_blank" rel="noopener noreferrer">
-          <svg class="pill-wa" aria-hidden="true"><use href="#i-pin"/></svg>
-          <span data-i18n="location.btn"></span>
-          <span class="pill-arrow"><svg class="dir-flip" aria-hidden="true"><use href="#i-arrow"/></svg></span>
-        </a>
+        <div class="loc-actions">
+          <a class="pill pill--solid loc-wa" data-wa="" target="_blank" rel="noopener noreferrer">
+            <svg class="pill-wa" aria-hidden="true"><use href="#i-wa"/></svg>
+            <span data-i18n="location.book"></span>
+          </a>
+          <div class="loc-row">
+            <button class="loc-ghost" id="locCopy" type="button">
+              <svg aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="location.copy"></span>
+            </button>
+          </div>
+          <p class="sr-only" id="locCopyStatus" role="status" aria-live="polite"></p>
+        </div>
       </div>
-      <div class="loc-map" id="locMap" data-iv="y:40" data-iv-delay="120" data-iv-cfg="180,26"></div>
+      <div class="loc-map" data-iv="y:40" data-iv-delay="120" data-iv-cfg="180,26">
+        <div class="loc-map-stage">
+          <!-- Scroll-safe map: the mouse wheel and one-finger swipes scroll the PAGE; zoom with +/−, Ctrl/⌘ + wheel,
+               double-click or two-finger pinch. On touch screens, tap the map once to pan it. -->
+          <div class="loc-map-canvas" id="locMap" dir="ltr" role="region" data-i18n-attr="aria-label:location.mapTitle"></div>
+          <a class="loc-gmaps" id="locMapsBtn" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="location.btn"></span>
+            <svg aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+          <p class="loc-hint" id="locHint" aria-hidden="true"></p>
+        </div>
+        <div class="loc-bar">
+          <p class="loc-bar-addr">
+            <svg aria-hidden="true"><use href="#i-pin"/></svg>
+            <span data-i18n="location.address"></span>
+          </p>
+          <a class="loc-dir" id="locDirBtn" target="_blank" rel="noopener noreferrer">
+            <svg aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="location.directions"></span>
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -903,13 +1055,22 @@ const CLINIC = {
   whatsapp: '966500000000',
   phoneDisplay: '+966 50 000 0000',
   email: 'hello@pearl-dental.clinic',
-  // Google Maps — paste the clinic's real values here (address & hours are in I18N → footer.address / footer.hours).
-  //   link:  the "Share → Copy link" URL (e.g. https://maps.app.goo.gl/…)
-  //   embed: ONLY the src="…" value from "Share → Embed a map" (https://www.google.com/maps/embed?pb=…)
-  // >>> REPLACE THESE PLACEHOLDERS WITH THE CLINIC'S REAL GOOGLE MAPS LINK AND EMBED URL <<<
+  // Map — DEMO location (Algiers). Replace lat/lng with the clinic's real coordinates and update `link`
+  // (address & hours text live in I18N → location.address / location.hours and footer.address / footer.hours).
+  // The interactive map is Leaflet + OpenStreetMap tiles; no Google API key needed.
   maps: {
-    link: '',
-    embed: '',
+    lat: 36.7538,
+    lng: 3.0588,
+    zoom: 16,
+    link: 'https://www.google.com/maps/search/?api=1&query=36.7538,3.0588',
+    directions: 'https://www.google.com/maps/dir/?api=1&destination=36.7538,3.0588',
+  },
+  // Opening hours (DEMO) — drives the "Open now" badge and the weekly list in the location card.
+  // days: 0 = Sunday … 6 = Saturday. Times are 24h in the clinic's own time zone.
+  hours: {
+    tz: 'Africa/Algiers',
+    open: '09:00', close: '18:00',
+    days: [6, 0, 1, 2, 3, 4], // Saturday – Thursday (Friday closed)
   },
   social: [
     { key: 0, href: '#' }, // Instagram
@@ -931,11 +1092,6 @@ const MEDIA = {
   /* Doctor photos — local files (images/…) or Unsplash IDs. Order matches doctors.items.
      Female doctors use individual hijab portraits cropped from the team photo. */
   doctors: ['images/doctor-1.jpg', 'images/doctor-hijab-2.jpg', 'images/doctor-3.jpg', 'images/doctor-hijab-1.jpg'],
-  facilitiesIcon: '1606811856475-5e6fcdc6e509',
-  facilities: [
-    { id: '1643660526741-094639fbe53a', tone: 'navy' },
-    { id: '1588776814546-1ffcf47267a5', tone: 'blue' },
-  ],
   services: [
     { id: '1593022356769-11f762e25ed9', icon: 'implant' },
     { id: '1777445826358-f95518f49b44', icon: 'braces' },
@@ -1028,14 +1184,26 @@ const I18N = {
         { title: 'علاج العصب', desc: 'علاج دقيق ولطيف لقناة الجذر ينقذ السن الطبيعي ويخفّف الألم.', alt: 'نموذج تعليمي لمقطع سن يوضح العصب وقناة الجذر والتسوس' },
       ],
     },
-    facilities: {
-      title: ['جولة في', 'عيادتنا', 'الحديثة'],
-      body: 'غرف علاج هادئة ومجهزة بالكامل، مع تصوير رقمي ومعايير تعقيم صارمة — صُمّمت لراحتك من غرفة الانتظار حتى كرسي العلاج.',
-      iconAlt: 'أدوات فحص الأسنان: مرآة ومسبار',
-      tiles: [
-        { name: 'غرف العلاج', desc: 'كراسي مريحة وإضاءة هادئة لزيارات خالية من التوتر.', alt: 'كرسي أسنان حديث في غرفة علاج مضيئة' },
-        { name: 'التصوير الرقمي', desc: 'أشعة رقمية منخفضة الجرعة ومسح ثلاثي الأبعاد لتشخيص دقيق.', alt: 'طبيب أسنان يفحص صور الأشعة على شاشة مضيئة' },
+    faq: {
+      eyebrow: 'لديك استفسار؟',
+      title: ['الأسئلة', 'الشائعة'],
+      sub: 'إجابات واضحة عن أكثر ما يسأل عنه مرضانا قبل زيارتهم الأولى.',
+      items: [
+        { q: 'كيف يمكنني حجز موعد في العيادة؟',
+          a: 'الحجز سريع وسهل: راسلنا عبر واتساب أو اتصل بنا مباشرة، وسيقترح عليك فريق الاستقبال أقرب موعد مناسب ويؤكده لك فورًا مع تذكير قبل الزيارة.',
+          link: 'احجز الآن عبر واتساب', href: 'wa' },
+        { q: 'هل جلسات علاج العصب وتبييض الأسنان مؤلمة؟',
+          a: 'نستخدم تقنيات حديثة ولطيفة وتخديرًا موضعيًا فعّالًا، لذلك يشعر معظم المرضى براحة تامة أثناء علاج العصب. أما التبييض فيُجرى بمواد آمنة مع حماية للثة، وقد يصاحبه حساسية خفيفة ومؤقتة تزول خلال وقت قصير.' },
+        { q: 'ما هي معايير التعقيم والنظافة المتبعة في العيادة؟',
+          a: 'سلامتك أولويتنا: نعقّم جميع الأدوات بأجهزة التعقيم الحراري (الأوتوكلاف) وفق بروتوكولات صارمة، ونستخدم أدوات وقفازات وأغطية أحادية الاستخدام لكل مريض، مع تطهير كامل لغرفة العلاج بعد كل زيارة.' },
+        { q: 'كم تستغرق جلسة تجميل الابتسامة أو تقويم الأسنان؟',
+          a: 'تختلف المدة من حالة لأخرى؛ ففي الاستشارة الأولى يفحص الطبيب أسنانك ويضع خطة علاج مخصّصة توضّح عدد الجلسات والمدة المتوقعة بدقة قبل البدء، لتكون على علم بكل خطوة.' },
+        { q: 'أين يقع مقر العيادة وما هي أوقات العمل؟',
+          a: 'نستقبلكم من السبت إلى الخميس من 09:00 صباحًا حتى 06:00 مساءً. تجد العنوان والخريطة التفاعلية في قسم الموقع أدناه، مع زر لفتح الاتجاهات مباشرة في خرائط غوغل.',
+          link: 'عرض موقع العيادة على الخريطة', href: '#location' },
       ],
+      ctaText: 'لديك سؤال آخر؟',
+      ctaBtn: 'تواصل معنا عبر واتساب',
     },
     results: {
       eyebrow: 'نتائج العلاج',
@@ -1083,13 +1251,13 @@ const I18N = {
       cta: ['جاهز لابتسامة', 'جديدة؟'],
       btn: 'احجز عبر واتساب',
       blurb: 'عيادة أسنان حديثة تجمع بين الرعاية اللطيفة والخبرة الطبية وأحدث التقنيات.',
-      address: '120 شارع الابتسامة، مدينتك',
+      address: 'الجزائر العاصمة (عنوان تجريبي للعرض)',
       servicesTitle: 'الخدمات',
       services: ['زراعة الأسنان', 'تقويم الأسنان', 'تبييض الأسنان', 'تجميل الأسنان'],
       clinicTitle: 'العيادة',
-      clinic: ['أطباؤنا', 'جولة في العيادة', 'النتائج', 'آراء المرضى'],
+      clinic: ['أطباؤنا', 'الأسئلة الشائعة', 'النتائج', 'آراء المرضى'],
       hoursTitle: 'ساعات العمل',
-      hours: ['السبت – الخميس', '9:00 ص – 9:00 م', 'الجمعة: مغلق'],
+      hours: ['السبت – الخميس', '09:00 صباحاً – 06:00 مساءً', 'الجمعة: مغلق'],
       copyright: '© 2026 عيادة لؤلؤة لطب الأسنان. جميع الحقوق محفوظة.',
       social: ['إنستغرام', 'إكس', 'تيك توك', 'سناب شات'],
       legal: ['سياسة الخصوصية', 'الشروط والأحكام'],
@@ -1098,12 +1266,29 @@ const I18N = {
     },
     location: {
       eyebrow: 'موقعنا',
-      title: ['زورونا في', 'العيادة'],
+      title: ['موقع العيادة', 'وسهولة الوصول'],
+      sub: 'موقع مركزي يسهل الوصول إليه. حرّك الخريطة وكبّرها لمعرفة الاتجاهات، أو افتحها مباشرة في خرائط غوغل.',
       addressLabel: 'العنوان',
+      address: 'الجزائر العاصمة (عنوان تجريبي للعرض — يتم تعديله لعنوان عيادتك بدقة)',
       hoursLabel: 'ساعات العمل',
-      btn: 'افتح في خرائط Google',
-      mapTitle: 'خريطة موقع العيادة على خرائط Google',
-      pending: 'ستظهر الخريطة التفاعلية هنا بعد إضافة رابط خرائط Google الخاص بالعيادة.',
+      hours: 'السبت – الخميس: 09:00 صباحاً – 06:00 مساءً',
+      book: 'احجز موعدك عبر واتساب',
+      btn: 'الفتح في «خرائط Google»',
+      directions: 'الاتجاهات',
+      openNow: 'مفتوح الآن', closedNow: 'مغلق الآن',
+      closed: 'مغلق', today: 'اليوم',
+      days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+      am: 'ص', pm: 'م',
+      hintWheel: 'استخدم أزرار + / − أو Ctrl + التمرير للتكبير',
+      hintTouch: 'اضغط على الخريطة لتحريكها، أو استخدم إصبعين للتكبير',
+      hintActive: 'الخريطة نشطة — اضغط خارجها للعودة إلى التمرير',
+      copy: 'نسخ العنوان',
+      copied: 'تم النسخ',
+      copyFail: 'تعذّر النسخ',
+      mapTitle: 'خريطة تفاعلية لموقع العيادة',
+      popupTitle: 'عيادة لؤلؤة لطب الأسنان',
+      popup: 'موقع تجريبي للعرض — يُخصّص بعنوان عيادتك الحقيقي',
+      fallback: 'تعذّر تحميل الخريطة. استخدم زر «فتح في خرائط غوغل».',
     },
     menu: {
       label: 'القائمة',
@@ -1182,14 +1367,26 @@ const I18N = {
         { title: 'Root Canal Treatment', desc: 'Precise, gentle endodontic care that saves the natural tooth and relieves pain.', alt: 'Educational tooth cross-section model showing the nerve, root canal and decay' },
       ],
     },
-    facilities: {
-      title: ['Tour Our', 'Modern', 'Clinic'],
-      body: 'Calm, fully equipped treatment suites with digital imaging and strict sterilization — designed around your comfort from the waiting room to the chair.',
-      iconAlt: 'Dental mirror and explorer instruments',
-      tiles: [
-        { name: 'Treatment Suites', desc: 'Ergonomic chairs and calm lighting for stress-free visits.', alt: 'Modern dental chair in a bright treatment room' },
-        { name: 'Digital Imaging', desc: 'Low-dose digital X-rays and 3D scans for precise diagnosis.', alt: 'Dentist reviewing X-ray scans on a light box' },
+    faq: {
+      eyebrow: 'Have a question?',
+      title: ['Frequently asked', 'questions'],
+      sub: 'Clear answers to what our patients ask most before their first visit.',
+      items: [
+        { q: 'How do I book an appointment?',
+          a: "Booking is quick: message us on WhatsApp or call us directly, and our front desk will offer the nearest suitable slot and confirm it instantly, with a reminder before your visit.",
+          link: 'Book now on WhatsApp', href: 'wa' },
+        { q: 'Are root canal and whitening sessions painful?',
+          a: 'We use modern, gentle techniques and effective local anaesthesia, so most patients stay fully comfortable during root canal treatment. Whitening uses safe materials with gum protection; any mild sensitivity is temporary and fades quickly.' },
+        { q: 'What sterilisation and hygiene standards do you follow?',
+          a: 'Your safety comes first: all instruments are heat-sterilised in autoclaves under strict protocols, we use single-use tools, gloves and covers for every patient, and each treatment room is fully disinfected after every visit.' },
+        { q: 'How long does smile design or orthodontic treatment take?',
+          a: 'It depends on your case. At the first consultation the dentist examines your teeth and builds a personalised plan that sets out the number of sessions and expected timeline before anything begins.' },
+        { q: 'Where is the clinic and what are your opening hours?',
+          a: "We're open Saturday to Thursday, 09:00 AM – 06:00 PM. You'll find the address and an interactive map in the location section below, with a button to open directions in Google Maps.",
+          link: 'See the clinic on the map', href: '#location' },
       ],
+      ctaText: 'Have another question?',
+      ctaBtn: 'Message us on WhatsApp',
     },
     results: {
       eyebrow: 'Treatment results',
@@ -1237,13 +1434,13 @@ const I18N = {
       cta: ['Ready for a', 'new smile?'],
       btn: 'Book on WhatsApp',
       blurb: 'A modern dental clinic where gentle, expert care meets the latest technology.',
-      address: '120 Smile Street, Your City',
+      address: 'Algiers (demo address)',
       servicesTitle: 'Services',
       services: ['Dental Implants', 'Orthodontics', 'Teeth Whitening', 'Cosmetic Dentistry'],
       clinicTitle: 'Clinic',
-      clinic: ['Our Doctors', 'Clinic Tour', 'Results', 'Patient Stories'],
+      clinic: ['Our Doctors', 'FAQ', 'Results', 'Patient Stories'],
       hoursTitle: 'Opening hours',
-      hours: ['Saturday – Thursday', '9:00 AM – 9:00 PM', 'Friday: Closed'],
+      hours: ['Saturday – Thursday', '09:00 AM – 06:00 PM', 'Friday: Closed'],
       copyright: '© 2026 Pearl Dental Clinic. All rights reserved.',
       social: ['Instagram', 'X', 'TikTok', 'Snapchat'],
       legal: ['Privacy', 'Terms'],
@@ -1252,12 +1449,29 @@ const I18N = {
     },
     location: {
       eyebrow: 'Our location',
-      title: ['Visit us at', 'the clinic'],
+      title: ['Clinic location', '& easy access'],
+      sub: 'A central, easy-to-reach location. Pan and zoom the map for directions, or open it straight in Google Maps.',
       addressLabel: 'Address',
+      address: "Algiers (demo address — to be replaced with your clinic's exact address)",
       hoursLabel: 'Opening hours',
+      hours: 'Saturday – Thursday: 09:00 AM – 06:00 PM',
+      book: 'Book on WhatsApp',
       btn: 'Open in Google Maps',
-      mapTitle: 'Clinic location on Google Maps',
-      pending: "The interactive map will appear here once the clinic's Google Maps link is added.",
+      directions: 'Directions',
+      openNow: 'Open now', closedNow: 'Closed now',
+      closed: 'Closed', today: 'Today',
+      days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      am: 'AM', pm: 'PM',
+      hintWheel: 'Use the + / − buttons or Ctrl + scroll to zoom',
+      hintTouch: 'Tap the map to move it, or pinch with two fingers to zoom',
+      hintActive: 'Map active — tap outside it to scroll the page again',
+      copy: 'Copy address',
+      copied: 'Copied',
+      copyFail: "Couldn't copy",
+      mapTitle: 'Interactive map of the clinic location',
+      popupTitle: 'Pearl Dental Clinic',
+      popup: 'Demo location — will be set to your real clinic address',
+      fallback: "The map couldn't load. Use the “Open in Google Maps” button.",
     },
     menu: {
       label: 'Menu',
@@ -1507,7 +1721,6 @@ const langHooks = [];
 function renderStatic() {
   /* member + facilities icon */
   $('#memberImg').src = SRC(MEDIA.member, 200, 267);
-  $('#facIcon').src = IMG(MEDIA.facilitiesIcon, 160, 160);
 
   /* doctors */
   $('#drTrack').innerHTML = MEDIA.doctors.map((src, i) => `
@@ -1545,17 +1758,25 @@ function renderStatic() {
       </a>
     </li>`).join('');
 
-  /* facilities */
-  $('#facCards').innerHTML = MEDIA.facilities.map((f, i) => `
-    <div class="fac-fig" data-iv="y:48" data-iv-delay="${i * 140}" data-iv-cfg="180,26">
-      <figure class="fac-tile">
-        <img src="${IMG(f.id, 640, 853)}" alt="" loading="lazy" decoding="async" data-i18n-attr="alt:facilities.tiles.${i}.alt" />
-        <figcaption class="fac-cap fac-cap--${f.tone}">
-          <p class="fac-name" data-i18n="facilities.tiles.${i}.name"></p>
-          <p class="fac-desc" data-i18n="facilities.tiles.${i}.desc"></p>
-        </figcaption>
-      </figure>
-    </div>`).join('');
+  /* FAQ accordion */
+  $('#faqList').innerHTML = I18N.ar.faq.items.map((it, i) => {
+    const link = it.href === 'wa'
+      ? `<a class="faq-link" data-wa="" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-wa"/></svg><span data-i18n="faq.items.${i}.link"></span></a>`
+      : it.href
+        ? `<a class="faq-link" href="${it.href}"><svg aria-hidden="true"><use href="#i-pin"/></svg><span data-i18n="faq.items.${i}.link"></span></a>`
+        : '';
+    return `
+    <div class="faq-item${i === 0 ? ' is-open' : ''}" data-iv="y:20" data-iv-delay="${i * 70}" data-iv-cfg="200,26">
+      <h3>
+        <button class="faq-q" type="button" id="faq-q${i}" aria-expanded="${i === 0}" aria-controls="faq-a${i}">
+          <span data-i18n="faq.items.${i}.q"></span><i class="faq-ico" aria-hidden="true"></i>
+        </button>
+      </h3>
+      <div class="faq-a" id="faq-a${i}" role="region" aria-labelledby="faq-q${i}"${i === 0 ? '' : ' inert'}>
+        <div class="faq-a-in"><div><p data-i18n="faq.items.${i}.a"></p>${link}</div></div>
+      </div>
+    </div>`;
+  }).join('');
 
   /* before / after */
   $('#baGrid').innerHTML = MEDIA.cases.map((c, i) => `
@@ -1593,17 +1814,13 @@ function renderStatic() {
   /* footer lists */
   const svcAnchors = ['#services', '#services', '#services', '#services'];
   $('#fServices').innerHTML = svcAnchors.map((h, i) => `<li><a href="${h}" data-i18n="footer.services.${i}"></a></li>`).join('');
-  const clinicAnchors = ['#doctors', '#facilities', '#results', '#testimonials'];
+  const clinicAnchors = ['#doctors', '#faq', '#results', '#testimonials'];
   $('#fClinic').innerHTML = clinicAnchors.map((h, i) => `<li><a href="${h}" data-i18n="footer.clinic.${i}"></a></li>`).join('');
   $('#fHours').innerHTML = I18N.en.footer.hours.map((_, i) => `<li data-i18n="footer.hours.${i}"></li>`).join('');
 
-  /* location: hours, Google Maps button + embedded map (zoom/pan handled by Google's embed) */
-  $('#locHours').innerHTML = I18N.en.footer.hours.map((_, i) => `<li data-i18n="footer.hours.${i}"></li>`).join('');
-  const mapsBtn = $('#locMapsBtn');
-  if (CLINIC.maps.link) mapsBtn.href = CLINIC.maps.link; else mapsBtn.hidden = true;
-  $('#locMap').innerHTML = CLINIC.maps.embed
-    ? `<iframe src="${esc(CLINIC.maps.embed)}" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" data-i18n-attr="title:location.mapTitle"></iframe>`
-    : `<div class="loc-map-empty"><div><svg aria-hidden="true"><use href="#i-pin"/></svg><p data-i18n="location.pending"></p></div></div>`;
+  /* location: Google Maps + directions links (map itself is built in initLocation) */
+  $('#locMapsBtn').href = CLINIC.maps.link;
+  $('#locDirBtn').href = CLINIC.maps.directions;
   const social = CLINIC.social.map((s) => `<li><a href="${esc(s.href)}" target="${s.href === '#' ? '_self' : '_blank'}" rel="noopener noreferrer" data-i18n="footer.social.${s.key}"></a></li>`).join('');
   $('#fSocial').innerHTML = social;
   $('#menuSocial').innerHTML = social;
@@ -1709,8 +1926,6 @@ function initHovers() {
     const img = c.querySelector('.svc-media img');
     hoverSpring(c, { scale: 1 }, { scale: 1.05 }, { tension: 300, friction: 22 }, tf(img));
   });
-  /* facilities tiles scale */
-  $$('.fac-tile').forEach((tile) => hoverSpring(tile, { scale: 1 }, { scale: 1.03 }, { tension: 300, friction: 22 }, tf(tile)));
   /* testimonial lift */
   $$('.t-card').forEach((card) => hoverSpring(card, { y: 0 }, { y: -8 }, { tension: 300, friction: 22 }, tf(card)));
 }
@@ -1995,6 +2210,159 @@ function initAnchors() {
   });
 }
 
+/* ---------- FAQ accordion (one open at a time) ---------- */
+function initFaq() {
+  const items = $$('.faq-item');
+  const set = (item, open) => {
+    item.classList.toggle('is-open', open);
+    item.querySelector('.faq-q').setAttribute('aria-expanded', String(open));
+    item.querySelector('.faq-a').inert = !open;
+  };
+  items.forEach((item) => {
+    item.querySelector('.faq-q').addEventListener('click', () => {
+      const open = !item.classList.contains('is-open');
+      items.forEach((o) => { if (o !== item) set(o, false); });
+      set(item, open);
+    });
+  });
+}
+
+/* ---------- Location: copy address + Leaflet / OpenStreetMap map ---------- */
+function initLocation() {
+  /* copy address with short "copied" feedback */
+  const copyBtn = $('#locCopy'), copyLbl = copyBtn.querySelector('span'), status = $('#locCopyStatus');
+  let copyTimer = 0;
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    try { /* fallback for http / older browsers */
+      const ta = Object.assign(document.createElement('textarea'), { value: text });
+      ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (e) { return false; }
+  };
+  copyBtn.addEventListener('click', async () => {
+    const ok = await copyText(t('location.address'));
+    const msg = t(ok ? 'location.copied' : 'location.copyFail');
+    copyLbl.textContent = msg; status.textContent = msg;
+    copyBtn.classList.toggle('is-done', ok);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+      copyLbl.textContent = t('location.copy'); status.textContent = ''; copyBtn.classList.remove('is-done');
+    }, 2000);
+  });
+
+  /* opening hours: weekly list (Saturday first) + live "open now" badge, computed in the clinic's time zone */
+  const H = CLINIC.hours, daysEl = $('#locDays'), openEl = $('#locOpen');
+  const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  const fmtTime = (s) => {
+    const [h, m] = s.split(':').map(Number);
+    return `${pad2(((h + 11) % 12) + 1)}:${pad2(m)} ${t(h < 12 ? 'location.am' : 'location.pm')}`;
+  };
+  const clinicNow = () => {
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: H.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date()).map((x) => [x.type, x.value]));
+      return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), min: (+p.hour % 24) * 60 + +p.minute };
+    } catch (e) { const d = new Date(); return { day: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; }
+  };
+  const renderHours = () => {
+    const now = clinicNow();
+    const isOpen = H.days.includes(now.day) && now.min >= toMin(H.open) && now.min < toMin(H.close);
+    openEl.hidden = false;
+    openEl.textContent = t(isOpen ? 'location.openNow' : 'location.closedNow');
+    openEl.classList.toggle('is-open', isOpen);
+    daysEl.innerHTML = [6, 0, 1, 2, 3, 4, 5].map((d) => {
+      const on = H.days.includes(d), today = d === now.day;
+      return `<li class="${today ? 'is-today' : ''}${on ? '' : ' is-off'}"${today ? ' aria-current="date"' : ''}>
+        <span>${esc(t('location.days')[d])}${today ? ` <small>${esc(t('location.today'))}</small>` : ''}</span>
+        <span dir="${isRTL() ? 'rtl' : 'ltr'}">${on ? `${fmtTime(H.open)} – ${fmtTime(H.close)}` : esc(t('location.closed'))}</span>
+      </li>`;
+    }).join('');
+  };
+  renderHours();
+  setInterval(() => { if (!document.hidden) renderHours(); }, 60000);
+
+  /* interactive map — built when the section nears the viewport */
+  const el = $('#locMap'), hint = $('#locHint'), mapCard = el.closest('.loc-map');
+  const { lat, lng, zoom } = CLINIC.maps;
+  /* touch-first devices: one finger always scrolls the page; tap the map to enable panning */
+  const COARSE = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  let map = null, marker = null, active = false, hintTimer = 0, hintKey = '';
+  const showHint = (key, ms = 1800) => {
+    hintKey = key; hint.textContent = t(`location.${key}`); hint.classList.add('is-on');
+    clearTimeout(hintTimer);
+    if (ms) hintTimer = setTimeout(() => { hint.classList.remove('is-on'); hintKey = ''; }, ms);
+  };
+  const setActive = (on) => {
+    if (!map || active === on) return;
+    active = on;
+    on ? map.dragging.enable() : map.dragging.disable(); /* Leaflet switches touch-action: none ↔ pan-x pan-y */
+    mapCard.classList.toggle('is-active', on);
+    if (on) showHint('hintActive', 0); else hint.classList.remove('is-on');
+  };
+  const popupHtml = () => `<div class="loc-pop" dir="${isRTL() ? 'rtl' : 'ltr'}"><strong>${esc(t('location.popupTitle'))}</strong>${esc(t('location.popup'))}</div>`;
+  const build = () => {
+    if (map) return;
+    if (!window.L) {
+      el.innerHTML = `<div class="loc-map-fallback"><p>${esc(t('location.fallback'))}</p></div>`;
+      return;
+    }
+    map = L.map(el, {
+      center: [lat, lng], zoom, minZoom: 3, maxZoom: 19,
+      /* scroll-safe: the wheel never zooms by itself, and on touch screens one finger never pans until the map is tapped */
+      scrollWheelZoom: false, dragging: !COARSE, touchZoom: true, doubleClickZoom: true, boxZoom: false, keyboard: true,
+      /* zoomSnap 1: always rest on whole zoom levels so tiles render 1:1 (fractional zoom scales tiles and blurs labels) */
+      zoomControl: false, attributionControl: true, zoomSnap: 1, zoomDelta: 1,
+    });
+    L.control.zoom({ position: 'topright', zoomInTitle: '+', zoomOutTitle: '−' }).addTo(map);
+
+    /* desktop: plain wheel scrolls the page (hint shown); Ctrl/⌘ + wheel or trackpad pinch zooms the map */
+    let wheelLock = 0;
+    el.addEventListener('wheel', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) { if (hintKey !== 'hintActive') showHint('hintWheel'); return; }
+      e.preventDefault(); e.stopPropagation();
+      const now = performance.now();
+      if (now - wheelLock < 220) return;
+      wheelLock = now;
+      map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + (e.deltaY < 0 ? 1 : -1));
+    }, { passive: false });
+
+    if (COARSE) {
+      /* one-finger touch: let the page scroll and show how to interact; two fingers: Leaflet pinch-zoom */
+      el.addEventListener('touchstart', (e) => { if (!active && e.touches.length === 1) showHint('hintTouch', 2200); }, { passive: true });
+      map.on('click', () => setActive(true));
+      document.addEventListener('pointerdown', (e) => { if (active && !mapCard.contains(e.target)) setActive(false); }, true);
+      new IntersectionObserver(([e]) => { if (!e.isIntersecting) setActive(false); }).observe(el);
+    }
+    /* OpenStreetMap standard tiles (no API key), unfiltered for crisp, high-contrast streets & landmarks.
+       (CARTO Positron/Voyager now return "API KEY REQUIRED" watermarked tiles without a key.) */
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    const icon = L.divIcon({
+      className: 'loc-pin', iconSize: [40, 52], iconAnchor: [20, 50], popupAnchor: [0, -46],
+      html: '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 51s17-15.6 17-30.5C37 10.3 29.4 2.5 20 2.5S3 10.3 3 20.5C3 35.4 20 51 20 51z" fill="#2563c9" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>',
+    });
+    marker = L.marker([lat, lng], { icon, keyboard: true, title: t('location.popupTitle') }).addTo(map)
+      .bindPopup(popupHtml(), { autoPan: false, closeButton: true, maxWidth: 220 });
+    marker.openPopup();
+    map.panBy([0, -70], { animate: false }); /* drop the pin a little so the open popup has room above it */
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); build(); } }, { rootMargin: '400px 0px' });
+    io.observe(el);
+  } else build();
+  langHooks.push(() => {
+    copyLbl.textContent = t('location.copy');
+    renderHours();
+    if (hintKey) hint.textContent = t(`location.${hintKey}`);
+    if (marker) { marker.setPopupContent(popupHtml()); marker.options.title = t('location.popupTitle'); }
+  });
+}
+
 /* ---------- Floating WhatsApp ---------- */
 function initWaFloat() {
   const el = $('#waFloat');
@@ -2034,6 +2402,8 @@ initInview();
 initCollection();
 initDoctors();
 initBeforeAfter();
+initFaq();
+initLocation();
 initHeroParallax();
 initHovers();
 initMenu();
